@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kuis Interaktif — Struktur Atom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Newsreader:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#0a0e1f; --bg-mid:#121a35;
+    --paper:#f3ede0; --paper-dim:#e7ddc7;
+    --ink:#1c2230; --ink-soft:#4a5265;
+    --gold:#d9a441; --good:#4f9d6e; --bad:#c8564f;
+  }
+  *{box-sizing:border-box;}
+  html,body{ margin:0; min-height:100%; font-family:'Newsreader',serif;
+    background: radial-gradient(ellipse at 50% 20%, var(--bg-mid) 0%, var(--bg-deep) 75%);
+    color:#f3ede0; }
+  .wrap{ min-height:100vh; display:flex; flex-direction:column; align-items:center; padding: 34px 18px 60px; }
+  .eyebrow{ font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--gold); margin:0 0 8px; text-align:center; }
+  h1{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:clamp(24px,5vw,36px); margin:0 0 6px; text-align:center; color:#f7f3e8; }
+  .lede{ max-width:520px; text-align:center; color:#c7cadb; font-style:italic; font-size:15px; margin:0 0 30px; line-height:1.5; }
+
+  .card{ width:100%; max-width:640px; background:var(--paper); color:var(--ink); border-radius:18px;
+    box-shadow:0 30px 70px rgba(0,0,0,.45); overflow:hidden; }
+
+  /* --- Intro screen --- */
+  .intro{ padding:36px 34px 40px; text-align:center; }
+  .intro .stat-row{ display:flex; justify-content:center; gap:26px; margin:22px 0 28px; font-family:'JetBrains Mono',monospace; }
+  .intro .stat{ text-align:center; }
+  .intro .stat b{ display:block; font-family:'Space Grotesk',sans-serif; font-size:26px; color:var(--gold); }
+  .intro .stat span{ font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); }
+  .intro p.desc{ font-size:15.5px; line-height:1.6; color:var(--ink-soft); max-width:460px; margin:0 auto 8px; }
+
+  /* --- Progress --- */
+  .progress-track{ height:6px; background:var(--paper-dim); position:relative; }
+  .progress-fill{ height:100%; background:var(--gold); width:0%; transition:width .35s ease; }
+  .progress-label{ display:flex; justify-content:space-between; align-items:center; padding:16px 30px 0;
+    font-family:'JetBrains Mono',monospace; font-size:11.5px; letter-spacing:.05em; color:var(--ink-soft); text-transform:uppercase; }
+  .qtype-badge{ padding:3px 10px; border-radius:20px; font-size:10.5px; font-weight:700; letter-spacing:.05em; }
+  .qtype-badge.mc{ background:#4f7fd9; color:#fff; }
+  .qtype-badge.essay{ background:#8e6fd9; color:#fff; }
+
+  .question-area{ padding:20px 30px 34px; }
+  .qtext{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:19px; line-height:1.45; margin:6px 0 22px; }
+
+  .option{ all:unset; display:block; cursor:pointer; width:100%; padding:14px 18px; margin-bottom:10px;
+    border-radius:12px; border:1.5px solid rgba(28,34,48,.18); font-size:15px; line-height:1.4; transition: all .15s; }
+  .option:hover{ border-color: var(--gold); background: rgba(217,164,65,.08); }
+  .option.selected{ border-color: var(--gold); background: rgba(217,164,65,.18); font-weight:600; }
+  .option .opt-letter{ font-family:'JetBrains Mono',monospace; font-weight:700; margin-right:10px; color: var(--gold); }
+
+  .option.correct{ border-color: var(--good); background: rgba(79,157,110,.16); }
+  .option.incorrect{ border-color: var(--bad); background: rgba(200,86,79,.16); }
+
+  textarea.essay-input{
+    width:100%; min-height:130px; border-radius:12px; border:1.5px solid rgba(28,34,48,.2);
+    padding:14px 16px; font-family:'Newsreader',serif; font-size:15px; resize:vertical; background:#fff;
+    color:var(--ink);
+  }
+  textarea.essay-input:focus{ outline:none; border-color: var(--gold); }
+
+  .feedback{ margin-top:16px; padding:14px 16px; border-radius:10px; font-size:14px; line-height:1.55; display:none; }
+  .feedback.show{ display:block; }
+  .feedback.correct-fb{ background: rgba(79,157,110,.14); color:#2c5b3f; }
+  .feedback.incorrect-fb{ background: rgba(200,86,79,.12); color:#7a3530; }
+
+  .nav-row{ display:flex; justify-content:space-between; align-items:center; padding: 0 30px 30px; gap:12px; }
+  .btn{ all:unset; cursor:pointer; font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:14px;
+    padding:12px 22px; border-radius:30px; transition: background .2s, opacity .2s; text-align:center; }
+  .btn.ghost{ background: rgba(28,34,48,.08); color: var(--ink); }
+  .btn.ghost:hover{ background: rgba(28,34,48,.15); }
+  .btn.primary{ background: var(--gold); color:#241a05; }
+  .btn.primary:hover{ background:#e6b459; }
+  .btn:disabled, .btn.disabled{ opacity:.4; pointer-events:none; }
+
+  /* --- Result screen --- */
+  .result{ padding:34px 32px 40px; }
+  .result h2{ font-family:'Space Grotesk',sans-serif; font-size:24px; margin:0 0 4px; }
+  .score-ring{ display:flex; align-items:center; gap:22px; margin: 18px 0 26px; padding:18px 20px;
+    background: var(--paper-dim); border-radius:14px; }
+  .score-big{ font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:40px; color: var(--gold); }
+  .score-sub{ font-family:'JetBrains Mono',monospace; font-size:12px; color: var(--ink-soft); letter-spacing:.04em; }
+
+  .review-item{ margin-bottom:18px; padding-bottom:18px; border-bottom:1px dashed rgba(28,34,48,.2); }
+  .review-item:last-child{ border-bottom:none; }
+  .review-q{ font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:15px; margin-bottom:8px; }
+  .review-answer{ font-size:14px; margin:4px 0; padding:8px 12px; border-radius:8px; }
+  .review-answer.your-correct{ background: rgba(79,157,110,.15); color:#2c5b3f; }
+  .review-answer.your-wrong{ background: rgba(200,86,79,.12); color:#7a3530; }
+  .review-answer.the-correct{ background: rgba(79,157,110,.1); color:#2c5b3f; font-style:italic; }
+
+  .essay-review .your-essay{ background:#fff; border:1px solid rgba(28,34,48,.15); border-radius:10px; padding:12px 14px; font-size:14px; margin:8px 0; white-space:pre-wrap; }
+  .essay-review .model-answer{ background: rgba(142,111,217,.1); border-left:3px solid #8e6fd9; padding:10px 14px; font-size:13.5px; line-height:1.6; border-radius:0 8px 8px 0; }
+  .essay-review .model-answer b{ display:block; margin-bottom:4px; font-family:'Space Grotesk',sans-serif; font-size:12px; letter-spacing:.05em; text-transform:uppercase; color:#6a4fb0; }
+
+  .section-title{ font-family:'JetBrains Mono',monospace; font-size:11.5px; letter-spacing:.15em; text-transform:uppercase; color: var(--gold); margin: 28px 0 14px; }
+
+  @media (max-width:480px){
+    .nav-row{ padding: 0 18px 24px; }
+    .question-area{ padding: 16px 18px 26px; }
+    .result{ padding: 26px 18px 34px; }
+    .progress-label{ padding: 14px 18px 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">Evaluasi Kimia · Struktur Atom</p>
+  <h1>Kuis Struktur Atom</h1>
+  <p class="lede">10 soal — kombinasi pilihan ganda dan esai — untuk menguji pemahamanmu tentang partikel penyusun atom, model atom, isotop, dan konfigurasi elektron.</p>
+
+  <div class="card" id="card">
+    <!-- diisi oleh JS -->
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  { type:'mc', q:"Partikel apa yang ditemukan oleh J.J. Thomson melalui percobaan tabung sinar katode?",
+    options:["Proton","Neutron","Elektron","Inti atom"], correct:2,
+    explain:"Thomson menemukan bahwa sinar katode merupakan aliran partikel bermuatan negatif yang kemudian dinamakan elektron." },
+
+  { type:'mc', q:"Model atom \"roti kismis\" (plum pudding model) dikemukakan oleh...",
+    options:["John Dalton","J.J. Thomson","Ernest Rutherford","Niels Bohr"], correct:1,
+    explain:"Thomson menggambarkan atom sebagai bola bermuatan positif dengan elektron tersebar di dalamnya, seperti kismis dalam roti." },
+
+  { type:'mc', q:"Percobaan hamburan sinar alfa (Geiger-Marsden) yang dianalisis Rutherford membuktikan bahwa...",
+    options:["Atom adalah bola pejal bermuatan positif","Atom memiliki inti kecil, padat, dan bermuatan positif di pusatnya","Elektron tersebar merata di seluruh bagian atom","Atom tidak dapat dibagi lagi"], correct:1,
+    explain:"Sebagian besar sinar alfa diteruskan lurus, namun sebagian kecil dibelokkan tajam bahkan dipantulkan balik — ini menunjukkan adanya inti atom yang sangat kecil, padat, dan bermuatan positif." },
+
+  { type:'mc', q:"Nomor atom (Z) suatu unsur menyatakan jumlah...",
+    options:["Neutron dalam inti","Proton dalam inti","Elektron ditambah neutron","Seluruh nukleon (proton + neutron)"], correct:1,
+    explain:"Nomor atom (Z) didefinisikan sebagai jumlah proton dalam inti atom, dan ini menentukan identitas unsur." },
+
+  { type:'mc', q:"Suatu atom X memiliki nomor atom 17 dan nomor massa 35. Jumlah neutron dalam atom tersebut adalah...",
+    options:["17","18","35","52"], correct:1,
+    explain:"Jumlah neutron = nomor massa − nomor atom = 35 − 17 = 18." },
+
+  { type:'mc', q:"Dua atom disebut isotop apabila memiliki...",
+    options:["Jumlah proton sama, jumlah neutron berbeda","Jumlah neutron sama, jumlah proton berbeda","Jumlah nukleon (massa) sama, jumlah proton berbeda","Jumlah elektron berbeda meski unsur sama"], correct:0,
+    explain:"Isotop adalah atom-atom dari unsur yang sama (jumlah proton/Z sama) tetapi memiliki jumlah neutron yang berbeda, sehingga nomor massanya berbeda." },
+
+  { type:'mc', q:"Konfigurasi elektron per kulit untuk atom Natrium (Na, Z = 11) yang benar adalah...",
+    options:["2, 8, 1","2, 8, 8","8, 2, 1","2, 9"], correct:0,
+    explain:"Natrium memiliki 11 elektron. Mengikuti aturan pengisian kulit K=2, L=8, sisanya 1 elektron mengisi kulit M, sehingga konfigurasinya 2, 8, 1." },
+
+  { type:'essay', q:"Jelaskan secara ringkas perkembangan model atom mulai dari Dalton, Thomson, Rutherford, Bohr, hingga model mekanika kuantum modern! Sebutkan kontribusi utama setiap model.",
+    model:[
+      "Dalton: atom digambarkan sebagai bola pejal, tak dapat dibagi lagi, dan merupakan unit terkecil materi.",
+      "Thomson: menemukan elektron dan mengusulkan model \"roti kismis\" — bola bermuatan positif dengan elektron tersebar di dalamnya.",
+      "Rutherford: melalui percobaan hamburan sinar alfa, menunjukkan bahwa atom memiliki inti kecil, padat, bermuatan positif, dengan sebagian besar volume atom berupa ruang kosong.",
+      "Bohr: mengusulkan bahwa elektron mengelilingi inti pada lintasan/kulit dengan tingkat energi tertentu yang terkuantisasi.",
+      "Mekanika kuantum (Schrödinger dkk): menggambarkan elektron bukan sebagai partikel dengan lintasan pasti, melainkan sebagai awan probabilitas (orbital) di sekitar inti."
+    ] },
+
+  { type:'essay', q:"Jelaskan perbedaan antara isotop, isobar, dan isoton! Berikan masing-masing satu contoh.",
+    model:[
+      "Isotop: atom-atom dari unsur yang sama (jumlah proton/Z sama) tetapi jumlah neutron dan nomor massanya berbeda. Contoh: Karbon-12 dan Karbon-14.",
+      "Isobar: atom-atom dari unsur yang berbeda tetapi memiliki nomor massa (A) yang sama. Contoh: Karbon-14 dan Nitrogen-14.",
+      "Isoton: atom-atom dari unsur yang berbeda tetapi memiliki jumlah neutron yang sama. Contoh: Karbon-14 (6 proton, 8 neutron) dan Nitrogen-15 (7 proton, 8 neutron)."
+    ] },
+
+  { type:'essay', q:"Struktur atom dapat dijelaskan melalui tiga level representasi kimia: mikroskopis, sub-mikroskopis, dan simbolik. Jelaskan ketiga level tersebut, lalu terapkan pada atom Karbon (C, Z = 6, nomor massa = 12)!",
+    model:[
+      "Mikroskopis: menjelaskan fakta partikel penyusun atom yang tidak kasat mata. Untuk Karbon: 6 proton, 6 neutron, dan 6 elektron.",
+      "Sub-mikroskopis: model atau gambar visual yang membantu membayangkan susunan atom, misalnya diagram inti dikelilingi elektron pada kulitnya — representasi ini adalah model, bukan wujud atom yang sebenarnya.",
+      "Simbolik: notasi tertulis seperti lambang unsur dan angka, misalnya ₆C¹² dengan konfigurasi elektron 2, 4."
+    ] },
+];
+
+const TOTAL = QUESTIONS.length;
+const MC_COUNT = QUESTIONS.filter(q=>q.type==='mc').length;
+const ESSAY_COUNT = TOTAL - MC_COUNT;
+
+let current = -1; // -1 = intro screen
+let mcAnswers = new Array(TOTAL).fill(null);
+let essayAnswers = new Array(TOTAL).fill('');
+let answered = new Array(TOTAL).fill(false);
+
+const card = document.getElementById('card');
+
+function renderIntro(){
+  card.innerHTML = `
+    <div class="intro">
+      <div class="stat-row">
+        <div class="stat"><b>${TOTAL}</b><span>Total Soal</span></div>
+        <div class="stat"><b>${MC_COUNT}</b><span>Pilihan Ganda</span></div>
+        <div class="stat"><b>${ESSAY_COUNT}</b><span>Esai</span></div>
+      </div>
+      <p class="desc">Jawab setiap soal pilihan ganda untuk melihat apakah jawabanmu benar secara langsung. Untuk soal esai, tulis jawabanmu sendiri lalu bandingkan dengan kunci jawaban di akhir kuis.</p>
+      <button class="btn primary" id="startBtn" style="margin-top:10px;">Mulai Kuis →</button>
+    </div>
+  `;
+  document.getElementById('startBtn').addEventListener('click', ()=>{ current = 0; renderQuestion(); });
+}
+
+function renderQuestion(){
+  const q = QUESTIONS[current];
+  const pct = Math.round(((current)/TOTAL)*100);
+  const badgeClass = q.type==='mc' ? 'mc' : 'essay';
+  const badgeLabel = q.type==='mc' ? 'Pilihan Ganda' : 'Esai';
+
+  let bodyHtml = '';
+  if(q.type==='mc'){
+    bodyHtml = `<p class="qtext">${q.q}</p>` + q.options.map((opt,i)=>{
+      const letter = String.fromCharCode(65+i);
+      return `<button class="option" data-i="${i}"><span class="opt-letter">${letter}</span>${opt}</button>`;
+    }).join('') + `<div class="feedback" id="feedback"></div>`;
+  } else {
+    bodyHtml = `<p class="qtext">${q.q}</p>
+      <textarea class="essay-input" id="essayBox" placeholder="Tulis jawabanmu di sini...">${essayAnswers[current]}</textarea>`;
+  }
+
+  card.innerHTML = `
+    <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div class="progress-label">
+      <span>Soal ${current+1} dari ${TOTAL}</span>
+      <span class="qtype-badge ${badgeClass}">${badgeLabel}</span>
+    </div>
+    <div class="question-area">${bodyHtml}</div>
+    <div class="nav-row">
+      <button class="btn ghost" id="prevBtn" ${current===0?'disabled':''}>← Sebelumnya</button>
+      <button class="btn primary" id="nextBtn">${current===TOTAL-1 ? 'Selesai & Lihat Hasil' : 'Selanjutnya →'}</button>
+    </div>
+  `;
+
+  if(q.type==='mc'){
+    const opts = card.querySelectorAll('.option');
+    opts.forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        if(answered[current]) return; // lock after first answer
+        const i = parseInt(btn.dataset.i);
+        mcAnswers[current] = i;
+        answered[current] = true;
+        opts.forEach((b,bi)=>{
+          b.classList.remove('selected');
+          if(bi===q.correct) b.classList.add('correct');
+          else if(bi===i) b.classList.add('incorrect');
+        });
+        const fb = document.getElementById('feedback');
+        fb.classList.add('show');
+        if(i===q.correct){
+          fb.classList.add('correct-fb');
+          fb.innerHTML = `<b>Benar!</b> ${q.explain}`;
+        } else {
+          fb.classList.add('incorrect-fb');
+          fb.innerHTML = `<b>Kurang tepat.</b> ${q.explain}`;
+        }
+      });
+      const savedAnswer = mcAnswers[current];
+      if(savedAnswer !== null){
+        opts.forEach((b,bi)=>{
+          if(bi===q.correct) b.classList.add('correct');
+          else if(bi===savedAnswer) b.classList.add('incorrect');
+        });
+        const fb = document.getElementById('feedback');
+        fb.classList.add('show', savedAnswer===q.correct ? 'correct-fb' : 'incorrect-fb');
+        fb.innerHTML = savedAnswer===q.correct ? `<b>Benar!</b> ${q.explain}` : `<b>Kurang tepat.</b> ${q.explain}`;
+      }
+    });
+  } else {
+    const box = document.getElementById('essayBox');
+    box.addEventListener('input', ()=>{ essayAnswers[current] = box.value; });
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', ()=>{
+    if(current>0){ current--; renderQuestion(); }
+  });
+  document.getElementById('nextBtn').addEventListener('click', ()=>{
+    if(current < TOTAL-1){ current++; renderQuestion(); }
+    else { renderResult(); }
+  });
+}
+
+function renderResult(){
+  const correctCount = QUESTIONS.reduce((acc,q,i)=> q.type==='mc' && mcAnswers[i]===q.correct ? acc+1 : acc, 0);
+  const pct = Math.round((correctCount/MC_COUNT)*100);
+
+  let mcReviewHtml = '';
+  QUESTIONS.forEach((q,i)=>{
+    if(q.type!=='mc') return;
+    const yourIdx = mcAnswers[i];
+    const isCorrect = yourIdx===q.correct;
+    mcReviewHtml += `
+      <div class="review-item">
+        <div class="review-q">${i+1}. ${q.q}</div>
+        <div class="review-answer ${isCorrect?'your-correct':'your-wrong'}">
+          Jawabanmu: ${yourIdx!==null ? String.fromCharCode(65+yourIdx)+'. '+q.options[yourIdx] : '(tidak dijawab)'}
+        </div>
+        ${!isCorrect ? `<div class="review-answer the-correct">Jawaban benar: ${String.fromCharCode(65+q.correct)}. ${q.options[q.correct]}</div>` : ''}
+      </div>`;
+  });
+
+  let essayReviewHtml = '';
+  QUESTIONS.forEach((q,i)=>{
+    if(q.type!=='essay') return;
+    essayReviewHtml += `
+      <div class="review-item essay-review">
+        <div class="review-q">${i+1}. ${q.q}</div>
+        <div class="your-essay">${essayAnswers[i] ? essayAnswers[i].replace(/</g,'&lt;') : '<i style="color:#999">(belum dijawab)</i>'}</div>
+        <div class="model-answer"><b>Poin kunci jawaban</b>${q.model.map(m=>`<div style="margin-bottom:6px;">• ${m}</div>`).join('')}</div>
+      </div>`;
+  });
+
+  card.innerHTML = `
+    <div class="result">
+      <h2>Hasil Kuis</h2>
+      <div class="score-ring">
+        <div class="score-big">${correctCount}/${MC_COUNT}</div>
+        <div>
+          <div class="score-sub">SKOR PILIHAN GANDA</div>
+          <div class="score-sub">${pct}% BENAR</div>
+        </div>
+      </div>
+      <div class="section-title">Tinjauan Pilihan Ganda</div>
+      ${mcReviewHtml}
+      <div class="section-title">Tinjauan Esai — Bandingkan Jawabanmu</div>
+      ${essayReviewHtml}
+      <button class="btn primary" id="retryBtn" style="margin-top:20px;">Ulangi Kuis</button>
+    </div>
+  `;
+  document.getElementById('retryBtn').addEventListener('click', ()=>{
+    current = -1; mcAnswers = new Array(TOTAL).fill(null); essayAnswers = new Array(TOTAL).fill(''); answered = new Array(TOTAL).fill(false);
+    renderIntro();
+  });
+}
+
+renderIntro();
+</script>
+</body>
+</html>
